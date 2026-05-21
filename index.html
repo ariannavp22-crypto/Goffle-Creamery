@@ -646,10 +646,10 @@ async function loadTeam(){
   }
   if(cnt)cnt.textContent=data.length;
   el.innerHTML=data.map((w,i)=>{
-    const tips=Math.floor(Math.random()*5)+3;
-    const wkds=Math.floor(Math.random()*3)+1;
-    const hrs=Math.floor(Math.random()*12)+28;
-    const score=Math.round(((tips+wkds)/10)*100);
+   const tips=0;
+    const wkds=0;
+    const hrs=0;
+    const score=0;
     return `<div class="row"><div style="display:flex;align-items:center;gap:8px;flex:1">
       <div class="av">${w.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
       <div style="flex:1">
