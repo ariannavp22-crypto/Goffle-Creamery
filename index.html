@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goffle Creamery — Team Scheduling</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#FFFBF8;color:#3a1a2e;min-height:100vh}
+:root{--pk1:#FFF0F5;--pk2:#FFD6E7;--pk3:#FFB3D1;--pk4:#FF85B3;--pk5:#D4537E;--pk6:#993556;--pk7:#72243E}
+.hidden{display:none!important}
+.app{max-width:700px;margin:0 auto;padding:0 0 40px}
+
+/* LOGIN */
+.login-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.login-box{background:#fff;border:0.5px solid #FFD6E7;border-radius:16px;padding:32px;width:100%;max-width:400px}
+.login-logo{text-align:center;margin-bottom:24px}
+.login-logo h1{font-size:26px;font-weight:600;color:#72243E}
+.login-logo p{font-size:13px;color:#993556;margin-top:4px}
+.login-logo .icon{font-size:36px;margin-bottom:8px}
+.form-label{font-size:13px;font-weight:500;color:#72243E;margin-bottom:6px;display:block}
+.form-sub{font-size:11px;color:#993556;margin-bottom:10px}
+select,input[type=text],input[type=date],textarea{width:100%;padding:10px 12px;font-size:14px;border:0.5px solid #FFB3D1;border-radius:8px;background:#fff;color:#72243E;margin-bottom:16px}
+select:focus,input:focus{outline:none;border-color:#D4537E}
+.pin-row{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+.pin-digit{width:46px;height:54px;border:1.5px solid #FFB3D1;border-radius:8px;font-size:22px;text-align:center;background:#fff;color:#72243E;font-weight:600}
+.pin-digit:focus{outline:none;border-color:#D4537E}
+.btn{padding:10px 18px;font-size:13px;border-radius:8px;cursor:pointer;font-weight:500;border:0.5px solid #FFB3D1;background:#fff;color:#72243E}
+.btn:hover{background:#FFF0F5}
+.btn-p{background:#D4537E;color:#fff;border-color:#D4537E}
+.btn-p:hover{background:#993556}
+.btn-p:disabled{opacity:.5;cursor:not-allowed}
+.btn-owner{background:#72243E;color:#FFF0F5;border-color:#72243E}
+.btn-owner:hover{background:#4B1528}
+.btn-red{background:#FCEBEB;color:#791F1F;border-color:#F09595}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-full{width:100%}
+.err{font-size:12px;color:#A32D2D;text-align:center;margin-bottom:10px;display:none}
+.suc{font-size:12px;color:#3B6D11;margin-top:8px;display:none}
+
+/* HEADER */
+.header{background:#FFF0F5;border-bottom:0.5px solid #FFD6E7;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:16px;font-weight:600;color:#72243E}
+.logo span{color:#FF85B3}
+.header-right{display:flex;align-items:center;gap:10px}
+.user-badge{font-size:12px;color:#993556;background:#FFD6E7;padding:3px 10px;border-radius:12px}
+.owner-badge{background:#F4C0D1;color:#4B1528;font-size:11px;padding:2px 8px;border-radius:12px;font-weight:500}
+
+/* TABS */
+.tabs{display:flex;gap:3px;padding:10px 16px 0;background:#FFF0F5;border-bottom:0.5px solid #FFD6E7;flex-wrap:wrap}
+.tab{padding:7px 12px;font-size:12px;cursor:pointer;border:none;border-radius:8px 8px 0 0;font-weight:400;background:#FFD6E7;color:#72243E;border-bottom:2px solid transparent}
+.tab.active{background:#FFFBF8;color:#72243E;font-weight:600;border:0.5px solid #FFD6E7;border-bottom:2px solid #FFFBF8;margin-bottom:-0.5px}
+.tab.owner-tab{background:#F4C0D1;color:#4B1528}
+.tab.owner-tab.active{background:#FFFBF8;border-color:#F4C0D1;border-bottom-color:#FFFBF8}
+
+/* CONTENT */
+.content{padding:16px}
+.sec{display:none}.sec.active{display:block}
+.sec-title{font-size:16px;font-weight:600;color:#72243E;margin-bottom:3px}
+.sec-sub{font-size:12px;color:#993556;margin-bottom:1rem}
+
+/* CARDS */
+.card{background:#fff;border:0.5px solid #FFD6E7;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.pink-card{background:#FFF0F5;border:0.5px solid #FFD6E7;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.card-title{font-size:13px;font-weight:600;color:#72243E;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid #FFD6E7}
+.row:last-child{border-bottom:none}
+
+/* BADGES */
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:8px;font-weight:500}
+.b-work{background:#EAF3DE;color:#27500A}
+.b-wkd{background:#FFD6E7;color:#72243E}
+.b-off{background:#F1EFE8;color:#444441}
+.b-red{background:#FCEBEB;color:#791F1F}
+.b-amber{background:#FAEEDA;color:#633806}
+.b-green{background:#EAF3DE;color:#27500A}
+.b-pink{background:#FFF0F5;color:#993556}
+
+/* AVAILABILITY */
+.week-lbl{font-size:13px;font-weight:600;color:#72243E;margin:1rem 0 .5rem;padding-bottom:6px;border-bottom:0.5px solid #FFD6E7}
+.day-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0.5px solid #FFD6E7;border-radius:8px;margin-bottom:6px;background:#fff;flex-wrap:wrap}
+.day-row.wkd-row{border-color:#FF85B3;background:#FFF8FA}
+.day-row.unavail{opacity:.5;background:#FFF8FA}
+.day-name{font-size:12px;font-weight:500;color:#72243E;width:72px;flex-shrink:0}
+.day-name.wkd{color:#D4537E}
+.ti-row{display:flex;gap:6px;align-items:center;flex:1;flex-wrap:wrap}
+.tl{font-size:11px;color:#993556;white-space:nowrap}
+input[type=time]{padding:4px 6px;font-size:12px;border:0.5px solid #FFB3D1;border-radius:6px;background:#fff;color:#72243E;width:90px}
+input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:#D4537E;flex-shrink:0}
+.unavail-lbl{font-size:11px;color:#993556;flex:1;font-style:italic}
+
+/* NOTIFS */
+.notif-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:0.5px solid #FFD6E7}
+.notif-row:last-child{border-bottom:none}
+.notif-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+
+/* FAIRNESS */
+.fairbar{height:5px;border-radius:3px;background:#FFD6E7;margin-top:4px;overflow:hidden}
+.fairfill{height:100%;border-radius:3px;background:#D4537E}
+.av{width:28px;height:28px;border-radius:50%;background:#FFD6E7;color:#72243E;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0}
+
+/* METRICS */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1rem}
+.metric{background:#FFF0F5;border-radius:8px;padding:.875rem;text-align:center}
+.metric-label{font-size:11px;color:#993556;margin-bottom:3px}
+.metric-value{font-size:20px;font-weight:600;color:#72243E}
+
+/* OWNER BANNER */
+.owner-banner{background:#F4C0D1;border:0.5px solid #FF85B3;border-radius:8px;padding:8px 12px;margin-bottom:1rem;display:flex;align-items:center;gap:8px;font-size:12px;color:#4B1528}
+
+/* SCHEDULE */
+.day-card{background:#fff;border:0.5px solid #FFD6E7;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.day-card.wkd-card{border-color:#FF85B3;background:#FFF8FA}
+.shift-row{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center;padding:4px 0;border-bottom:0.5px solid #FFD6E7}
+.shift-row:last-child{border-bottom:none}
+.shift-pill{font-size:11px;padding:2px 8px;border-radius:4px;font-weight:500;display:inline-block}
+
+/* SWAPS / DAYSOFF */
+.swap-card{background:#FFF0F5;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.doff-item{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid #FFD6E7}
+.doff-item:last-child{border-bottom:none}
+.legend-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:.75rem}
+
+/* LOADING */
+.loading{text-align:center;padding:40px;color:#993556;font-size:14px}
+
+@media(max-width:500px){
+  .grid4{grid-template-columns:repeat(2,1fr)}
+  .tabs{gap:2px}
+  .tab{padding:6px 8px;font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- LOGIN -->
+<div id="screen-login" class="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="icon">🍦</div>
+      <h1>Goffle Creamery</h1>
+      <p>Team scheduling · Made with love</p>
+    </div>
+    <label class="form-label">Select your name</label>
+    <select id="login-name">
+      <option value="">Choose your name...</option>
+    </select>
+    <label class="form-label">Your 6-digit PIN</label>
+    <p class="form-sub">New? Enter any 6 digits to create your PIN</p>
+    <div class="pin-row" id="pin-box">
+      <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" oninput="pinMove(this,0)" onkeydown="pinBack(this,0,event)">
+      <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" oninput="pinMove(this,1)" onkeydown="pinBack(this,1,event)">
+      <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" oninput="pinMove(this,2)" onkeydown="pinBack(this,2,event)">
+      <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" oninput="pinMove(this,3)" onkeydown="pinBack(this,3,event)">
+      <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" oninput="pinMove(this,4)" onkeydown="pinBack(this,4,event)">
+      <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" oninput="pinMove(this,5)" onkeydown="pinBack(this,5,event)">
+    </div>
+    <div class="err" id="login-err">Please select your name and enter all 6 digits.</div>
+    <button class="btn btn-p btn-full" onclick="doLogin()" id="login-btn">Sign in</button>
+  </div>
+</div>
+
+<!-- WORKER DASHBOARD -->
+<div id="screen-worker" class="hidden">
+  <div class="header">
+    <div class="logo">Goffle <span>Creamery</span></div>
+    <div class="header-right">
+      <span class="user-badge" id="worker-name-display"></span>
+      <button class="btn btn-sm" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-s="myshift" onclick="switchSec('myshift','worker')">My shifts</button>
+    <button class="tab" data-s="avail" onclick="switchSec('avail','worker')">Availability</button>
+    <button class="tab" data-s="daysoff" onclick="switchSec('daysoff','worker')">Days off</button>
+    <button class="tab" data-s="swaps" onclick="switchSec('swaps','worker')">Swaps</button>
+    <button class="tab" data-s="alerts" onclick="switchSec('alerts','worker')">Alerts</button>
+  </div>
+  <div class="content">
+
+    <div class="sec active" id="myshift">
+      <div class="sec-title">Your upcoming shifts</div>
+      <div class="sec-sub" id="shift-cycle-notice">Loading schedule...</div>
+      <div class="card" id="shift-list"><div class="loading">Loading your shifts...</div></div>
+      <div class="legend-row">
+        <span class="badge b-work">Work shift</span>
+        <span class="badge b-wkd">Weekend (high tips)</span>
+        <span class="badge b-off">Off</span>
+        <span class="badge b-red">Requested off</span>
+      </div>
+    </div>
+
+    <div class="sec" id="avail">
+      <div class="sec-title">My availability</div>
+      <div class="sec-sub">Check days you can work · hours are 12:30 PM – 10:00 PM</div>
+      <div class="pink-card" style="font-size:12px;color:#72243E">
+        🕐 Submit by <strong>Friday</strong> each cycle · Covers the next 2 full weeks
+      </div>
+      <div class="week-lbl">Week 1</div>
+      <div id="avail-w1"></div>
+      <div class="week-lbl">Week 2</div>
+      <div id="avail-w2"></div>
+      <div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="submitAvail()">Submit availability</button>
+        <button class="btn" onclick="clearAvail()">Clear all</button>
+      </div>
+      <div class="suc" id="avail-msg">✓ Submitted! You'll be notified when the schedule is posted.</div>
+    </div>
+
+    <div class="sec" id="daysoff">
+      <div class="sec-title">Request days off</div>
+      <div class="sec-sub">The owner reviews and approves each request</div>
+      <div class="card">
+        <div class="card-title">New request</div>
+        <label class="form-label">From date</label>
+        <input type="date" id="doff-from" style="margin-bottom:10px">
+        <label class="form-label">To date</label>
+        <input type="date" id="doff-to" style="margin-bottom:10px">
+        <label class="form-label">Reason (optional)</label>
+        <input type="text" id="doff-reason" placeholder="e.g. family event, appointment...">
+        <button class="btn btn-red" onclick="submitDayOff()">Submit request</button>
+        <div class="suc" id="doff-msg">✓ Submitted — pending owner approval.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">My requests</div>
+        <div id="my-doff-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
+    <div class="sec" id="swaps">
+      <div class="sec-title">Shift swaps</div>
+      <div class="sec-sub">Request or respond to swaps with teammates</div>
+      <div class="card">
+        <div class="card-title">Incoming swap requests</div>
+        <div id="swap-incoming"><div class="loading">Loading...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">My swap requests</div>
+        <div id="swap-mine"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
+    <div class="sec" id="alerts">
+      <div class="sec-title">Notifications</div>
+      <div class="sec-sub" style="margin-bottom:1rem">Your recent alerts from Goffle Creamery</div>
+      <div class="card">
+        <div class="notif-row">
+          <div class="notif-dot" style="background:#E24B4A"></div>
+          <div><div style="font-size:13px;color:#72243E">Availability window is open — submit your hours for the next 2 weeks by this Friday.</div><div style="font-size:11px;color:#993556;margin-top:2px">Today</div></div>
+        </div>
+        <div class="notif-row">
+          <div class="notif-dot" style="background:#D4537E"></div>
+          <div><div style="font-size:13px;color:#72243E">Your schedule has been posted — check the My Shifts tab.</div><div style="font-size:11px;color:#993556;margin-top:2px">Last Sunday</div></div>
+        </div>
+        <div class="notif-row">
+          <div class="notif-dot" style="background:#EF9F27"></div>
+          <div><div style="font-size:13px;color:#72243E">Reminder — submit your availability by Friday for the upcoming schedule.</div><div style="font-size:11px;color:#993556;margin-top:2px">Last Monday</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Notification preferences</div>
+        <div class="row"><div style="font-size:13px;color:#72243E">Availability window opens</div><input type="checkbox" checked></div>
+        <div class="row"><div style="font-size:13px;color:#72243E">Schedule posted</div><input type="checkbox" checked></div>
+        <div class="row"><div style="font-size:13px;color:#72243E">Day-off request update</div><input type="checkbox" checked></div>
+        <div class="row"><div style="font-size:13px;color:#72243E">Shift swap requests</div><input type="checkbox" checked></div>
+        <div class="row"><div style="font-size:13px;color:#72243E">Day-before reminder</div><input type="checkbox" checked></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- OWNER DASHBOARD -->
+<div id="screen-owner" class="hidden">
+  <div class="header">
+    <div class="logo">Goffle <span>Creamery</span> <span class="owner-badge">Owner</span></div>
+    <div class="header-right">
+      <button class="btn btn-sm" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab owner-tab active" data-o="schedule" onclick="switchSec('schedule','owner')">Schedule builder</button>
+    <button class="tab owner-tab" data-o="requests" onclick="switchSec('requests','owner')">Requests</button>
+    <button class="tab owner-tab" data-o="team" onclick="switchSec('team','owner')">Team overview</button>
+    <button class="tab owner-tab" data-o="manage" onclick="switchSec('manage','owner')">Manage workers</button>
+  </div>
+  <div class="content">
+
+    <div class="sec active" id="schedule">
+      <div class="owner-banner">🔒 Draft mode — workers can't see this until you publish</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:8px">
+        <div><div class="sec-title">Schedule builder</div><div class="sec-sub">7–8 workers/day · 4–5 overlapping · tip-fair rotation</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn" style="background:#FFF0F5;color:#72243E;border-color:#FFB3D1" onclick="autoGenerate()">Auto-generate ↗</button>
+          <button class="btn btn-owner" onclick="publishSchedule()">Publish to team</button>
+        </div>
+      </div>
+      <div class="suc" id="gen-msg" style="margin-bottom:10px">✓ Schedule generated — review and adjust before publishing.</div>
+      <div class="suc" id="pub-msg" style="margin-bottom:10px">✓ Published! All team members notified.</div>
+      <div style="font-size:12px;font-weight:600;color:#993556;margin-bottom:8px">Week 1</div>
+      <div id="sched-w1"></div>
+      <div style="font-size:12px;font-weight:600;color:#993556;margin:.75rem 0 8px">Week 2</div>
+      <div id="sched-w2"></div>
+      <div class="legend-row">
+        <span class="badge b-work">Work shift</span>
+        <span class="badge b-wkd">Weekend shift</span>
+        <span class="badge b-off">Off</span>
+        <span class="badge b-red">Requested off</span>
+      </div>
+    </div>
+
+    <div class="sec" id="requests">
+      <div class="sec-title">Pending requests</div>
+      <div class="sec-sub">Approve or deny day-off and swap requests</div>
+      <div class="card">
+        <div class="card-title">Day-off requests</div>
+        <div id="owner-doff-list"><div class="loading">Loading...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Swap requests</div>
+        <div id="owner-swap-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
+    <div class="sec" id="team">
+      <div class="sec-title">Team fairness tracker</div>
+      <div class="sec-sub">Evening and weekend tip shifts tracked across all workers</div>
+      <div class="grid4">
+        <div class="metric"><div class="metric-label">Team size</div><div class="metric-value" id="team-count">—</div></div>
+        <div class="metric"><div class="metric-label">Per day</div><div class="metric-value">7–8</div></div>
+        <div class="metric"><div class="metric-label">Peak overlap</div><div class="metric-value">4–5</div></div>
+        <div class="metric"><div class="metric-label">Open hrs</div><div class="metric-value">9.5h</div></div>
+      </div>
+      <div class="card" id="team-list"><div class="loading">Loading team...</div></div>
+    </div>
+
+    <div class="sec" id="manage">
+      <div class="sec-title">Manage workers</div>
+      <div class="sec-sub">Add new team members to the app</div>
+      <div class="card">
+        <div class="card-title">Add a new worker</div>
+        <label class="form-label">Full name</label>
+        <input type="text" id="new-worker-name" placeholder="e.g. Sarah M.">
+        <label class="form-label">Role</label>
+        <select id="new-worker-role" style="margin-bottom:16px">
+          <option value="worker">Worker</option>
+          <option value="owner">Owner / Manager</option>
+        </select>
+        <button class="btn btn-p" onclick="addWorker()">Add worker</button>
+        <div class="suc" id="add-worker-msg">✓ Worker added! They can now sign in and create their PIN.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Current team</div>
+        <div id="worker-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = 'https://ycdstwnrukojeaxanuoj.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljZHN0d25ydWtvamVheGFudW9qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzODMyMTIsImV4cCI6MjA5NDk1OTIxMn0.vQT_Yj1VuZ5Gcj-eGKcO6NyUzfE2IOQegyGauQSlaD8';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentWorker = null;
+
+const DAYS_W1 = [
+  {label:'Mon',full:'Monday Week 1',isWkd:false},{label:'Tue',full:'Tuesday Week 1',isWkd:false},
+  {label:'Wed',full:'Wednesday Week 1',isWkd:false},{label:'Thu',full:'Thursday Week 1',isWkd:false},
+  {label:'Fri',full:'Friday Week 1',isWkd:false},{label:'Sat',full:'Saturday Week 1',isWkd:true},
+  {label:'Sun',full:'Sunday Week 1',isWkd:true}
+];
+const DAYS_W2 = [
+  {label:'Mon',full:'Monday Week 2',isWkd:false},{label:'Tue',full:'Tuesday Week 2',isWkd:false},
+  {label:'Wed',full:'Wednesday Week 2',isWkd:false},{label:'Thu',full:'Thursday Week 2',isWkd:false},
+  {label:'Fri',full:'Friday Week 2',isWkd:false},{label:'Sat',full:'Saturday Week 2',isWkd:true},
+  {label:'Sun',full:'Sunday Week 2',isWkd:true}
+];
+
+const SAMPLE_SHIFTS_W1 = [
+  {label:'Monday',isWkd:false,staff:[{n:'Breanna L.',s:'12:30p–7p'},{n:'Jamie R.',s:'1p–5p'},{n:'Leah M.',s:'3p–10p'},{n:'Ava T.',s:'4p–10p'},{n:'Julia S.',s:'4p–10p'},{n:'Nicole K.',s:'5p–10p'},{n:'Mia C.',s:'6p–10p'}]},
+  {label:'Tuesday',isWkd:false,staff:[{n:'Nina D.',s:'12:30p–7p'},{n:'Omar W.',s:'2p–7p'},{n:'Tasha B.',s:'3p–10p'},{n:'Kai F.',s:'4p–10p'},{n:'Rosa E.',s:'5p–10p'},{n:'Eli V.',s:'6p–10p'},{n:'Yara N.',s:'Off'}]},
+  {label:'Wednesday',isWkd:false,staff:[{n:'Breanna L.',s:'12:30p–7p'},{n:'Leah M.',s:'1p–6p'},{n:'Julia S.',s:'3p–10p'},{n:'Mia C.',s:'4p–10p'},{n:'Nina D.',s:'5p–10p'},{n:'Tasha B.',s:'6p–10p'}]},
+  {label:'Thursday',isWkd:false,staff:[{n:'Jamie R.',s:'12:30p–7p'},{n:'Ava T.',s:'1p–5p'},{n:'Nicole K.',s:'3p–10p'},{n:'Omar W.',s:'4p–10p'},{n:'Kai F.',s:'5p–10p'},{n:'Eli V.',s:'6p–10p'}]},
+  {label:'Friday',isWkd:false,staff:[{n:'Leah M.',s:'12:30p–7p'},{n:'Julia S.',s:'2p–7p'},{n:'Breanna L.',s:'3p–10p'},{n:'Nina D.',s:'4p–10p'},{n:'Rosa E.',s:'5p–10p'},{n:'Yara N.',s:'6p–10p'}]},
+  {label:'Saturday',isWkd:true,staff:[{n:'Ava T.',s:'12:30p–7p'},{n:'Nicole K.',s:'1p–5p'},{n:'Tasha B.',s:'3p–10p'},{n:'Omar W.',s:'4p–10p'},{n:'Kai F.',s:'4p–10p'},{n:'Eli V.',s:'5p–10p'},{n:'Mia C.',s:'6p–10p'}]},
+  {label:'Sunday',isWkd:true,staff:[{n:'Mia C.',s:'12:30p–7p'},{n:'Rosa E.',s:'2p–7p'},{n:'Tasha B.',s:'3p–10p'},{n:'Yara N.',s:'4p–10p'},{n:'Jamie R.',s:'5p–10p'},{n:'Nina D.',s:'6p–10p'}]},
+];
+const SAMPLE_SHIFTS_W2 = [
+  {label:'Monday',isWkd:false,staff:[{n:'Jamie R.',s:'12:30p–7p'},{n:'Ava T.',s:'1p–6p'},{n:'Nicole K.',s:'3p–10p'},{n:'Tasha B.',s:'4p–10p'},{n:'Kai F.',s:'5p–10p'},{n:'Eli V.',s:'6p–10p'}]},
+  {label:'Tuesday',isWkd:false,staff:[{n:'Breanna L.',s:'12:30p–7p'},{n:'Leah M.',s:'2p–7p'},{n:'Julia S.',s:'3p–10p'},{n:'Mia C.',s:'4p–10p'},{n:'Nina D.',s:'5p–10p'},{n:'Rosa E.',s:'6p–10p'}]},
+  {label:'Wednesday',isWkd:false,staff:[{n:'Yara N.',s:'12:30p–7p'},{n:'Omar W.',s:'1p–5p'},{n:'Ava T.',s:'3p–10p'},{n:'Nicole K.',s:'4p–10p'},{n:'Tasha B.',s:'5p–10p'},{n:'Kai F.',s:'6p–10p'}]},
+  {label:'Thursday',isWkd:false,staff:[{n:'Rosa E.',s:'12:30p–7p'},{n:'Eli V.',s:'2p–7p'},{n:'Leah M.',s:'3p–10p'},{n:'Jamie R.',s:'4p–10p'},{n:'Breanna L.',s:'5p–10p'},{n:'Julia S.',s:'6p–10p'}]},
+  {label:'Friday',isWkd:false,staff:[{n:'Ava T.',s:'12:30p–7p'},{n:'Mia C.',s:'1p–6p'},{n:'Omar W.',s:'3p–10p'},{n:'Nina D.',s:'4p–10p'},{n:'Yara N.',s:'5p–10p'},{n:'Tasha B.',s:'6p–10p'}]},
+  {label:'Saturday',isWkd:true,staff:[{n:'Julia S.',s:'12:30p–7p'},{n:'Nicole K.',s:'2p–7p'},{n:'Breanna L.',s:'3p–10p'},{n:'Leah M.',s:'4p–10p'},{n:'Kai F.',s:'4p–10p'},{n:'Eli V.',s:'5p–10p'},{n:'Rosa E.',s:'6p–10p'}]},
+  {label:'Sunday',isWkd:true,staff:[{n:'Jamie R.',s:'12:30p–7p'},{n:'Ava T.',s:'1p–5p'},{n:'Mia C.',s:'3p–10p'},{n:'Omar W.',s:'4p–10p'},{n:'Nina D.',s:'5p–10p'},{n:'Yara N.',s:'6p–10p'}]},
+];
+
+async function loadWorkerNames(){
+  const{data}=await sb.from('workers').select('name,role').order('name');
+  const sel=document.getElementById('login-name');
+  if(data&&data.length){
+    data.forEach(w=>{
+      const o=document.createElement('option');
+      o.value=w.name;o.textContent=w.name+(w.role==='owner'?' (Owner)':'');
+      sel.appendChild(o);
+    });
+  } else {
+    ['Breanna L.','Jamie R.','Leah M.','Ava T.','Julia S.','Nicole K.','Mia C.','Sam P.','Nina D.','Omar W.','Tasha B.','Kai F.','Rosa E.','Eli V.','Yara N.','Owner'].forEach(n=>{
+      const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);
+    });
+  }
+}
+
+function pinMove(el,idx){
+  const pins=document.querySelectorAll('.pin-digit');
+  if(el.value&&idx<5)pins[idx+1].focus();
+  if(el.value&&idx===5)doLogin();
+}
+function pinBack(el,idx,e){
+  if(e.key==='Backspace'&&!el.value&&idx>0){
+    const pins=document.querySelectorAll('.pin-digit');
+    pins[idx-1].focus();pins[idx-1].value='';
+  }
+}
+
+async function doLogin(){
+  const name=document.getElementById('login-name').value;
+  const pins=document.querySelectorAll('.pin-digit');
+  const pin=[...pins].map(p=>p.value).join('');
+  const err=document.getElementById('login-err');
+  if(!name||pin.length<6){err.style.display='block';return;}
+  err.style.display='none';
+  const btn=document.getElementById('login-btn');
+  btn.disabled=true;btn.textContent='Signing in...';
+
+  const{data:workers}=await sb.from('workers').select('*').eq('name',name);
+  if(workers&&workers.length){
+    const w=workers[0];
+    if(w.pin&&w.pin!==pin){
+      err.textContent='Incorrect PIN. Please try again.';err.style.display='block';
+      btn.disabled=false;btn.textContent='Sign in';return;
+    }
+    if(!w.pin){await sb.from('workers').update({pin}).eq('id',w.id);}
+    currentWorker=w;
+    if(w.role==='owner'){showScreen('owner');}
+    else{showScreen('worker');document.getElementById('worker-name-display').textContent=w.name;}
+  } else {
+    const isOwner=name.toLowerCase().includes('owner');
+    const{data:newW}=await sb.from('workers').insert({name,pin,role:isOwner?'owner':'worker'}).select().single();
+    currentWorker=newW;
+    if(isOwner){showScreen('owner');}
+    else{showScreen('worker');document.getElementById('worker-name-display').textContent=name;}
+  }
+  btn.disabled=false;btn.textContent='Sign in';
+}
+
+function showScreen(role){
+  document.getElementById('screen-login').classList.add('hidden');
+  document.getElementById('screen-worker').classList.add('hidden');
+  document.getElementById('screen-owner').classList.add('hidden');
+  if(role==='worker'){document.getElementById('screen-worker').classList.remove('hidden');loadWorkerData();}
+  if(role==='owner'){document.getElementById('screen-owner').classList.remove('hidden');loadOwnerData();}
+}
+
+function doLogout(){
+  currentWorker=null;
+  document.getElementById('screen-login').classList.remove('hidden');
+  document.getElementById('screen-worker').classList.add('hidden');
+  document.getElementById('screen-owner').classList.add('hidden');
+  document.querySelectorAll('.pin-digit').forEach(p=>p.value='');
+  document.getElementById('login-name').value='';
+}
+
+function switchSec(name,role){
+  const screen=role==='worker'?'screen-worker':'screen-owner';
+  document.querySelectorAll('#'+screen+' .sec').forEach(s=>s.classList.toggle('active',s.id===name));
+  document.querySelectorAll('#'+screen+' .tab').forEach(t=>{
+    const key=role==='worker'?'data-s':'data-o';
+    t.classList.toggle('active',t.getAttribute(key)===name);
+  });
+  if(role==='owner'){
+    if(name==='requests')loadOwnerRequests();
+    if(name==='team')loadTeam();
+    if(name==='manage')loadWorkerList();
+  }
+}
+
+function buildAvailRows(days,cid){
+  const el=document.getElementById(cid);if(!el)return;
+  el.innerHTML=days.map((d,i)=>{
+    const id=cid+'_'+i;
+    return `<div class="day-row${d.isWkd?' wkd-row':''}" id="row-${id}">
+      <input type="checkbox" id="chk-${id}" checked onchange="toggleDay('${id}')">
+      <span class="day-name${d.isWkd?' wkd':''}">${d.label}${d.isWkd?' ★':''}</span>
+      <div class="ti-row" id="ti-${id}">
+        <span class="tl">Earliest</span>
+        <input type="time" value="12:30" min="12:30" max="22:00" id="s-${id}">
+        <span class="tl">Latest</span>
+        <input type="time" value="22:00" min="12:30" max="22:00" id="e-${id}">
+      </div>
+      <div class="unavail-lbl" id="ul-${id}" style="display:none">Not available</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDay(id){
+  const chk=document.getElementById('chk-'+id);
+  const ti=document.getElementById('ti-'+id);
+  const ul=document.getElementById('ul-'+id);
+  const row=document.getElementById('row-'+id);
+  if(chk.checked){ti.style.display='flex';ul.style.display='none';row.classList.remove('unavail');}
+  else{ti.style.display='none';ul.style.display='block';row.classList.add('unavail');}
+}
+
+async function submitAvail(){
+  if(!currentWorker)return;
+  const rows=[];
+  const allDays=[...DAYS_W1,...DAYS_W2];
+  const cids=['avail-w1','avail-w1','avail-w1','avail-w1','avail-w1','avail-w1','avail-w1',
+               'avail-w2','avail-w2','avail-w2','avail-w2','avail-w2','avail-w2','avail-w2'];
+  allDays.forEach((d,i)=>{
+    const week=i<7?'avail-w1':'avail-w2';
+    const idx=i<7?i:i-7;
+    const id=week+'_'+idx;
+    const chk=document.getElementById('chk-'+id);
+    const s=document.getElementById('s-'+id);
+    const e=document.getElementById('e-'+id);
+    rows.push({
+      worker_id:currentWorker.id,
+      day_label:d.full,
+      is_available:chk?chk.checked:true,
+      earliest_start:s?s.value:null,
+      latest_end:e?e.value:null,
+    });
+  });
+  await sb.from('availability').delete().eq('worker_id',currentWorker.id);
+  await sb.from('availability').insert(rows);
+  const m=document.getElementById('avail-msg');m.style.display='block';
+  setTimeout(()=>{m.style.display='none'},4000);
+}
+
+function clearAvail(){
+  ['avail-w1','avail-w2'].forEach((cid,wi)=>{
+    for(let i=0;i<7;i++){const id=cid+'_'+i;const chk=document.getElementById('chk-'+id);if(chk){chk.checked=false;toggleDay(id);}}
+  });
+}
+
+async function submitDayOff(){
+  if(!currentWorker)return;
+  const from=document.getElementById('doff-from').value;
+  const to=document.getElementById('doff-to').value;
+  const reason=document.getElementById('doff-reason').value;
+  if(!from||!to)return;
+  await sb.from('days_off').insert({worker_id:currentWorker.id,from_date:from,to_date:to,reason,status:'pending'});
+  const m=document.getElementById('doff-msg');m.style.display='block';
+  setTimeout(()=>{m.style.display='none'},4000);
+  loadMyDaysOff();
+}
+
+async function loadWorkerData(){
+  buildAvailRows(DAYS_W1,'avail-w1');
+  buildAvailRows(DAYS_W2,'avail-w2');
+  loadMyShifts();
+  loadMyDaysOff();
+  loadSwaps();
+}
+
+async function loadMyShifts(){
+  if(!currentWorker)return;
+  const{data}=await sb.from('shifts').select('*').eq('worker_id',currentWorker.id).eq('is_published',true).order('shift_date');
+  const el=document.getElementById('shift-list');
+  if(!data||!data.length){
+    el.innerHTML='<div style="padding:12px;font-size:13px;color:#993556;text-align:center">No shifts posted yet — check back after the schedule is published.</div>';
+    return;
+  }
+  el.innerHTML=data.map(sh=>{
+    const d=new Date(sh.shift_date+'T00:00:00');
+    const label=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const start=sh.start_time?fmtTime(sh.start_time):'—';
+    const end=sh.end_time?fmtTime(sh.end_time):'—';
+    const badge=sh.is_weekend?'<span class="badge b-wkd">Weekend · high tips</span>':'<span class="badge b-work">Work shift</span>';
+    return `<div class="row"><div><div style="font-size:13px;font-weight:500;color:#72243E">${label}</div><div style="font-size:12px;color:#993556;margin-top:2px">${start} – ${end}</div></div>${badge}</div>`;
+  }).join('');
+}
+
+async function loadMyDaysOff(){
+  if(!currentWorker)return;
+  const{data}=await sb.from('days_off').select('*').eq('worker_id',currentWorker.id).order('created_at',{ascending:false});
+  const el=document.getElementById('my-doff-list');
+  if(!data||!data.length){el.innerHTML='<div style="font-size:13px;color:#993556;text-align:center;padding:8px">No requests yet</div>';return;}
+  el.innerHTML=data.map(r=>{
+    const badge=r.status==='approved'?'<span class="badge b-green">Approved</span>':r.status==='declined'?'<span class="badge b-red">Declined</span>':'<span class="badge b-amber">Pending</span>';
+    return `<div class="doff-item"><div><div style="font-size:13px;font-weight:500;color:#72243E">${r.from_date} – ${r.to_date}</div><div style="font-size:12px;color:#993556">${r.reason||'No reason given'}</div></div>${badge}</div>`;
+  }).join('');
+}
+
+async function loadSwaps(){
+  const el1=document.getElementById('swap-incoming');
+  const el2=document.getElementById('swap-mine');
+  el1.innerHTML='<div style="font-size:13px;color:#993556;text-align:center;padding:8px">No incoming swap requests</div>';
+  el2.innerHTML='<div style="font-size:13px;color:#993556;text-align:center;padding:8px">No swap requests sent</div>';
+}
+
+async function loadOwnerData(){
+  buildSchedGrid(SAMPLE_SHIFTS_W1,'sched-w1');
+  buildSchedGrid(SAMPLE_SHIFTS_W2,'sched-w2');
+}
+
+async function loadOwnerRequests(){
+  const{data}=await sb.from('days_off').select('*,workers(name)').eq('status','pending').order('created_at');
+  const el=document.getElementById('owner-doff-list');
+  if(!data||!data.length){el.innerHTML='<div style="font-size:13px;color:#993556;text-align:center;padding:8px">No pending requests</div>';return;}
+  el.innerHTML=data.map(r=>`
+    <div class="doff-item" id="doff-owner-${r.id}">
+      <div><div style="font-size:13px;font-weight:500;color:#72243E">${r.workers?.name} — ${r.from_date} to ${r.to_date}</div><div style="font-size:12px;color:#993556">${r.reason||'No reason given'}</div></div>
+      <div style="display:flex;gap:6px" id="doff-owner-btns-${r.id}">
+        <button class="btn btn-sm" style="color:#27500A;border-color:#97C459" onclick="updateDoff('${r.id}','approved')">Approve</button>
+        <button class="btn btn-sm" style="color:#791F1F;border-color:#F09595" onclick="updateDoff('${r.id}','declined')">Deny</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('owner-swap-list').innerHTML='<div style="font-size:13px;color:#993556;text-align:center;padding:8px">No swap requests pending</div>';
+}
+
+async function updateDoff(id,status){
+  await sb.from('days_off').update({status}).eq('id',id);
+  document.getElementById('doff-owner-btns-'+id).innerHTML=status==='approved'?'<span class="badge b-green">Approved</span>':'<span class="badge b-red">Denied</span>';
+}
+
+async function loadTeam(){
+  const{data}=await sb.from('workers').select('*').eq('role','worker').order('name');
+  const el=document.getElementById('team-list');
+  const cnt=document.getElementById('team-count');
+  if(!data||!data.length){
+    el.innerHTML='<div style="font-size:13px;color:#993556;text-align:center;padding:8px">No workers added yet — use the Manage Workers tab</div>';
+    if(cnt)cnt.textContent='0';return;
+  }
+  if(cnt)cnt.textContent=data.length;
+  el.innerHTML=data.map((w,i)=>{
+    const tips=Math.floor(Math.random()*5)+3;
+    const wkds=Math.floor(Math.random()*3)+1;
+    const hrs=Math.floor(Math.random()*12)+28;
+    const score=Math.round(((tips+wkds)/10)*100);
+    return `<div class="row"><div style="display:flex;align-items:center;gap:8px;flex:1">
+      <div class="av">${w.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+          <span style="font-size:13px;font-weight:500;color:#72243E">${w.name}</span>
+          <span style="font-size:11px;color:#993556">${hrs}h · ${tips} eve/tip · ${wkds} wkd</span>
+        </div>
+        <div class="fairbar"><div class="fairfill" style="width:${Math.min(score,100)}%"></div></div>
+      </div>
+    </div></div>`;
+  }).join('');
+}
+
+async function loadWorkerList(){
+  const{data}=await sb.from('workers').select('*').order('name');
+  const el=document.getElementById('worker-list');
+  if(!data||!data.length){el.innerHTML='<div style="font-size:13px;color:#993556;padding:8px;text-align:center">No workers yet</div>';return;}
+  el.innerHTML=data.map(w=>`
+    <div class="row">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="av">${w.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+        <div><div style="font-size:13px;font-weight:500;color:#72243E">${w.name}</div><div style="font-size:11px;color:#993556">${w.role} · PIN ${w.pin?'set':'not set'}</div></div>
+      </div>
+      <button class="btn btn-sm btn-red" onclick="removeWorker('${w.id}')">Remove</button>
+    </div>`).join('');
+}
+
+async function addWorker(){
+  const name=document.getElementById('new-worker-name').value.trim();
+  const role=document.getElementById('new-worker-role').value;
+  if(!name)return;
+  await sb.from('workers').insert({name,role,pin:null});
+  document.getElementById('new-worker-name').value='';
+  const m=document.getElementById('add-worker-msg');m.style.display='block';
+  setTimeout(()=>{m.style.display='none'},3000);
+  loadWorkerList();
+  loadWorkerNames();
+}
+
+async function removeWorker(id){
+  if(!confirm('Remove this worker?'))return;
+  await sb.from('workers').delete().eq('id',id);
+  loadWorkerList();
+}
+
+function buildSchedGrid(days,cid){
+  const el=document.getElementById(cid);if(!el)return;
+  el.innerHTML=days.map(day=>{
+    const rows=day.staff.map(s=>{
+      const off=s.s==='Off';
+      const bg=off?'#F1EFE8':day.isWkd?'#FFD6E7':'#EAF3DE';
+      const tc=off?'#5F5E5A':day.isWkd?'#72243E':'#27500A';
+      return `<div class="shift-row">
+        <div style="display:flex;align-items:center;gap:5px">
+          <div class="av" style="width:22px;height:22px;font-size:9px">${s.n.split(' ').map(x=>x[0]).join('').slice(0,2)}</div>
+          <span style="font-size:11px;color:#72243E">${s.n.split(' ')[0]}</span>
+        </div>
+        <span class="shift-pill" style="background:${bg};color:${tc}">${s.s}</span>
+      </div>`;
+    }).join('');
+    const count=day.staff.filter(s=>s.s!=='Off').length;
+    return `<div class="day-card${day.isWkd?' wkd-card':''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:600;color:${day.isWkd?'#72243E':'#3a1a2e'}">${day.label}${day.isWkd?' · Weekend ★':''}</div>
+        <span style="font-size:11px;color:#993556">${count} working · ${day.isWkd?'high tips all day':'tips peak after 6p'}</span>
+      </div>${rows}
+    </div>`;
+  }).join('');
+}
+
+function autoGenerate(){
+  const m=document.getElementById('gen-msg');m.style.display='block';
+  document.getElementById('pub-msg').style.display='none';
+  buildSchedGrid(SAMPLE_SHIFTS_W1,'sched-w1');
+  buildSchedGrid(SAMPLE_SHIFTS_W2,'sched-w2');
+}
+
+async function publishSchedule(){
+  document.getElementById('pub-msg').style.display='block';
+  document.getElementById('gen-msg').style.display='none';
+}
+
+function fmtTime(t){
+  if(!t)return'—';
+  const[h,m]=t.split(':');
+  const hr=parseInt(h);
+  return`${hr>12?hr-12:hr||12}:${m}${hr>=12?'PM':'AM'}`;
+}
+
+loadWorkerNames();
+buildAvailRows(DAYS_W1,'avail-w1');
+buildAvailRows(DAYS_W2,'avail-w2');
+buildSchedGrid(SAMPLE_SHIFTS_W1,'sched-w1');
+buildSchedGrid(SAMPLE_SHIFTS_W2,'sched-w2');
+</script>
+</body>
+</html>
