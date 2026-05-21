@@ -415,9 +415,9 @@ async function loadWorkerNames(){
       sel.appendChild(o);
     });
   } else {
-    ['Breanna L.','Jamie R.','Leah M.','Ava T.','Julia S.','Nicole K.','Mia C.','Sam P.','Nina D.','Omar W.','Tasha B.','Kai F.','Rosa E.','Eli V.','Yara N.','Owner'].forEach(n=>{
-      const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);
-    });
+    const o=document.createElement('option');
+    o.value='Owner';o.textContent='Owner / Manager';
+    sel.appendChild(o);
   }
 }
 
